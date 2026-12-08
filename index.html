@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>FarmPlay — Plataforma de Jogos da Fazenda</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green-deep:   #1e3a0f;
+            --green-mid:    #2f5c18;
+            --green-bright: #4a8a28;
+            --green-light:  #8cc152;
+            --straw:        #f5e08a;
+            --straw-light:  #fdf3c0;
+            --soil:         #7c4b1e;
+            --soil-light:   #c47d3e;
+            --cream:        #fffdf0;
+            --card-bg:      rgba(255,253,240,0.96);
+            --shadow-deep:  rgba(10,30,5,0.35);
+            --text-dark:    #1a2e0d;
+            --text-mid:     #4a3820;
+            --text-light:   #7a6040;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background: var(--green-deep);
+            font-family: 'DM Sans', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ── BACKGROUND SCENE ── */
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .sky {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg,
+                #c8e6a0 0%,
+                #d8eeae 40%,
+                #e6f5c2 70%,
+                #b5d98a 100%
+            );
+        }
+
+        /* Rolling hills */
+        .hills {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 55%;
+        }
+
+        .hill {
+            position: absolute;
+            bottom: 0;
+            border-radius: 50% 50% 0 0;
+        }
+        .hill-1 {
+            width: 80%; height: 200px;
+            left: -10%;
+            background: linear-gradient(180deg, #3a7a1e 0%, #2d5e14 100%);
+        }
+        .hill-2 {
+            width: 70%; height: 160px;
+            right: -5%;
+            background: linear-gradient(180deg, #4a8a28 0%, #356b1a 100%);
+        }
+        .hill-3 {
+            width: 55%; height: 130px;
+            left: 25%;
+            background: linear-gradient(180deg, #5c9e34 0%, #4a7a24 100%);
+        }
+
+        /* Sun */
+        .sun {
+            position: absolute;
+            top: 6%;
+            right: 10%;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #ffe566 40%, #ffd21e 70%, rgba(255,210,30,0) 100%);
+            border-radius: 50%;
+            animation: sunPulse 4s ease-in-out infinite;
+        }
+        @keyframes sunPulse {
+            0%,100% { box-shadow: 0 0 40px 20px rgba(255,220,30,0.3); transform: scale(1); }
+            50% { box-shadow: 0 0 60px 30px rgba(255,220,30,0.5); transform: scale(1.05); }
+        }
+
+        /* Clouds */
+        .cloud {
+            position: absolute;
+            background: rgba(255,255,255,0.82);
+            border-radius: 50px;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+        .cloud-1 { width: 120px; height: 35px; top: 12%; left: 8%; animation: drift 18s linear infinite; }
+        .cloud-1::before { width: 55px; height: 55px; top: -28px; left: 20px; }
+        .cloud-1::after  { width: 40px; height: 40px; top: -18px; left: 60px; }
+
+        .cloud-2 { width: 90px; height: 28px; top: 20%; left: 35%; animation: drift 24s linear infinite 6s; }
+        .cloud-2::before { width: 40px; height: 40px; top: -20px; left: 15px; }
+        .cloud-2::after  { width: 30px; height: 30px; top: -12px; left: 45px; }
+
+        .cloud-3 { width: 70px; height: 22px; top: 8%; left: 60%; animation: drift 20s linear infinite 12s; }
+        .cloud-3::before { width: 32px; height: 32px; top: -16px; left: 12px; }
+        .cloud-3::after  { width: 24px; height: 24px; top: -10px; left: 36px; }
+
+        @keyframes drift {
+            from { transform: translateX(-200px); opacity: 0; }
+            5%   { opacity: 1; }
+            95%  { opacity: 1; }
+            to   { transform: translateX(calc(100vw + 200px)); opacity: 0; }
+        }
+
+        /* Barn silhouette */
+        .barn {
+            position: absolute;
+            bottom: 55px;
+            right: 5%;
+            width: 90px;
+            height: 80px;
+            opacity: 0.45;
+        }
+        .barn-body {
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 80%;
+            height: 55px;
+            background: #7c2e0a;
+            border-radius: 2px 2px 0 0;
+        }
+        .barn-roof {
+            position: absolute;
+            bottom: 50px;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 45px solid transparent;
+            border-right: 45px solid transparent;
+            border-bottom: 36px solid #a03810;
+        }
+        .barn-door {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 28px;
+            background: #4a1a05;
+            border-radius: 4px 4px 0 0;
+        }
+
+        /* Windmill */
+        .windmill {
+            position: absolute;
+            bottom: 70px;
+            left: 8%;
+            width: 50px;
+            opacity: 0.4;
+        }
+        .wm-pole {
+            width: 6px;
+            height: 60px;
+            background: #5c4020;
+            margin: 0 auto;
+            border-radius: 3px;
+        }
+        .wm-blades {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            animation: spin 6s linear infinite;
+        }
+        .wm-blades::before, .wm-blades::after {
+            content: '';
+            position: absolute;
+            background: #8a6030;
+            border-radius: 2px;
+        }
+        .wm-blades::before { width: 6px; height: 44px; left: 50%; transform: translateX(-50%); }
+        .wm-blades::after  { width: 44px; height: 6px; top: 50%; transform: translateY(-50%); }
+        @keyframes spin { to { transform: translateX(-50%) rotate(360deg); } }
+
+        /* Wheat rows */
+        .wheat-row {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            gap: 10px;
+            opacity: 0.5;
+        }
+        .wheat-row-1 { left: 20%; }
+        .wheat-row-2 { left: 45%; }
+        .wheat-stalk {
+            font-size: 1.4rem;
+            animation: sway 2.5s ease-in-out infinite;
+        }
+        .wheat-stalk:nth-child(2) { animation-delay: 0.3s; }
+        .wheat-stalk:nth-child(3) { animation-delay: 0.6s; }
+        .wheat-stalk:nth-child(4) { animation-delay: 0.9s; }
+        @keyframes sway {
+            0%,100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+
+        /* ── MAIN CONTENT ── */
+        .wrapper {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem 3rem;
+        }
+
+        /* ── PLATFORM HEADER ── */
+        .platform-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            animation: fadeDown 0.7s cubic-bezier(0.2,0.8,0.3,1) both;
+        }
+
+        .logo-area {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: var(--soil);
+            color: var(--straw-light);
+            padding: 0.6rem 1.4rem;
+            border-radius: 100px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,230,130,0.3);
+            border: 1.5px solid rgba(255,210,100,0.4);
+        }
+        .logo-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--straw);
+            animation: blink 2s ease-in-out infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(2.8rem, 7vw, 5rem);
+            font-weight: 700;
+            line-height: 1;
+            color: var(--cream);
+            text-shadow:
+                0 4px 0 rgba(0,0,0,0.25),
+                0 2px 20px rgba(0,0,0,0.15);
+            margin-bottom: 0.7rem;
+        }
+        h1 span {
+            color: var(--straw);
+        }
+
+        .tagline {
+            font-size: 1.1rem;
+            color: rgba(255,253,240,0.75);
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+
+        /* ── STATS BAR ── */
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            animation: fadeDown 0.7s 0.1s cubic-bezier(0.2,0.8,0.3,1) both;
+        }
+        .stat-pill {
+            background: rgba(255,253,240,0.12);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,253,240,0.2);
+            border-radius: 100px;
+            padding: 0.4rem 1rem;
+            color: rgba(255,253,240,0.9);
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .stat-pill .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--green-light);
+        }
+
+        /* ── GAMES GRID ── */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1100px;
+            animation: fadeUp 0.7s 0.2s cubic-bezier(0.2,0.8,0.3,1) both;
+        }
+
+        .game-card {
+            position: relative;
+            background: var(--card-bg);
+            border-radius: 1.8rem;
+            text-decoration: none;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.2,0.9,0.4,1.15), box-shadow 0.35s ease;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.15);
+            border: 1.5px solid rgba(255,235,160,0.6);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.01);
+            box-shadow: 0 24px 50px rgba(0,0,0,0.35), 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .card-banner {
+            height: 130px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Each card gets its own banner style */
+        .card-troca .card-banner { background: linear-gradient(135deg, #2d6a4f, #52b788); }
+        .card-velha .card-banner { background: linear-gradient(135deg, #8b4513, #c87941); }
+        .card-memoria .card-banner { background: linear-gradient(135deg, #1a3a6e, #3b6cb7); }
+
+        .card-banner-icon {
+            font-size: 4rem;
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+            transition: transform 0.3s ease;
+        }
+        .game-card:hover .card-banner-icon {
+            transform: scale(1.15) rotate(-5deg);
+        }
+
+        /* Banner decorative shapes */
+        .card-banner::before {
+            content: '';
+            position: absolute;
+            width: 150px; height: 150px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.08);
+            top: -40px; right: -30px;
+        }
+        .card-banner::after {
+            content: '';
+            position: absolute;
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.06);
+            bottom: -20px; left: 20px;
+        }
+
+        /* Category tag on banner */
+        .card-tag {
+            position: absolute;
+            top: 12px; left: 12px;
+            background: rgba(0,0,0,0.25);
+            backdrop-filter: blur(6px);
+            color: rgba(255,255,255,0.9);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 0.25rem 0.7rem;
+            border-radius: 100px;
+        }
+
+        /* Difficulty dots */
+        .card-diff {
+            position: absolute;
+            top: 12px; right: 12px;
+            display: flex;
+            gap: 3px;
+        }
+        .diff-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+        }
+        .diff-dot.active { background: rgba(255,240,100,0.9); }
+
+        .card-body {
+            padding: 1.4rem 1.5rem 1.6rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-body h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.55rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.4rem;
+        }
+
+        .card-body p {
+            color: var(--text-light);
+            font-size: 0.88rem;
+            line-height: 1.5;
+            flex: 1;
+            margin-bottom: 1.2rem;
+        }
+
+        .card-footer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .players-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+        .players-badge svg {
+            width: 14px; height: 14px;
+            opacity: 0.6;
+        }
+
+        .play-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--soil);
+            color: var(--straw-light);
+            padding: 0.55rem 1.3rem;
+            border-radius: 100px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+            transition: background 0.2s, gap 0.2s, transform 0.2s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+        }
+        .game-card:hover .play-btn {
+            background: var(--green-mid);
+            gap: 0.8rem;
+            transform: translateY(-2px);
+        }
+        .play-btn svg {
+            width: 14px; height: 14px;
+            transition: transform 0.2s;
+        }
+        .game-card:hover .play-btn svg {
+            transform: translateX(2px);
+        }
+
+        /* ── FOOTER ── */
+        .platform-footer {
+            margin-top: 2.5rem;
+            text-align: center;
+            color: rgba(255,253,240,0.45);
+            font-size: 0.78rem;
+            animation: fadeUp 0.7s 0.4s cubic-bezier(0.2,0.8,0.3,1) both;
+        }
+        .platform-footer a {
+            color: rgba(255,253,240,0.65);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── HOVER SHIMMER ── */
+        .game-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(135deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.07) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .game-card:hover::after { opacity: 1; }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 600px) {
+            .stats-bar { flex-wrap: wrap; justify-content: center; }
+            .games-grid { grid-template-columns: 1fr; max-width: 400px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BACKGROUND SCENE -->
+    <div class="bg-scene">
+        <div class="sky"></div>
+        <div class="sun"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+        <div class="hills">
+            <div class="hill hill-1"></div>
+            <div class="hill hill-2"></div>
+            <div class="hill hill-3"></div>
+        </div>
+        <div class="windmill">
+            <div class="wm-blades"></div>
+            <div class="wm-pole"></div>
+        </div>
+        <div class="barn">
+            <div class="barn-roof"></div>
+            <div class="barn-body"></div>
+            <div class="barn-door"></div>
+        </div>
+        <div class="wheat-row wheat-row-1">
+            <span class="wheat-stalk">🌾</span>
+            <span class="wheat-stalk">🌾</span>
+            <span class="wheat-stalk">🌾</span>
+            <span class="wheat-stalk">🌾</span>
+        </div>
+        <div class="wheat-row wheat-row-2">
+            <span class="wheat-stalk">🌾</span>
+            <span class="wheat-stalk">🌾</span>
+            <span class="wheat-stalk">🌾</span>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="wrapper">
+
+        <header class="platform-header">
+            <div class="logo-area">
+                <div class="logo-dot"></div>
+                🚜 FarmPlay &nbsp;·&nbsp; Plataforma de Jogos
+            </div>
+            <h1>Colheita de<br><span>Diversão</span></h1>
+            <p class="tagline">Escolha seu jogo e venha plantar alegria 🌱</p>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stat-pill"><div class="dot"></div> 4 Jogos disponíveis</div>
+            <div class="stat-pill"><div class="dot"></div> Grátis para jogar</div>
+            <div class="stat-pill"><div class="dot"></div> Tema Fazenda</div>
+        </div>
+
+        <div class="games-grid">
+
+            <!-- Troca Palavra -->
+            <a href="troca-palavra.html" class="game-card card-troca">
+                <div class="card-banner">
+                    <span class="card-tag">Palavras</span>
+                    <div class="card-diff">
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot"></div>
+                    </div>
+                    <div class="card-banner-icon">🔤</div>
+                </div>
+                <div class="card-body">
+                    <h3>Troca Palavra</h3>
+                    <p>Embaralhe as letras, pense rápido e descubra a palavra escondida da fazenda.</p>
+                    <div class="card-footer-row">
+                        <span class="players-badge">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            1 Jogador
+                        </span>
+                        <span class="play-btn">
+                            Jogar
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Jogo da Velha -->
+            <a href="jogo-da-velha.html" class="game-card card-velha">
+                <div class="card-banner">
+                    <span class="card-tag">Estratégia</span>
+                    <div class="card-diff">
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot"></div>
+                        <div class="diff-dot"></div>
+                    </div>
+                    <div class="card-banner-icon">🐮</div>
+                </div>
+                <div class="card-body">
+                    <h3>Jogo da Velha</h3>
+                    <p>Vaca contra Milho! Forme uma linha de três para vencer a batalha da fazenda.</p>
+                    <div class="card-footer-row">
+                        <span class="players-badge">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                            2 Jogadores
+                        </span>
+                        <span class="play-btn">
+                            Jogar
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Jogo da Memória -->
+            <a href="memoria.html" class="game-card card-memoria">
+                <div class="card-banner">
+                    <span class="card-tag">Memória</span>
+                    <div class="card-diff">
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot active"></div>
+                    </div>
+                    <div class="card-banner-icon">🧠</div>
+                </div>
+                <div class="card-body">
+                    <h3>Jogo da Memória</h3>
+                    <p>Encontre todos os pares de animais e plantas da fazenda antes do tempo acabar!</p>
+                    <div class="card-footer-row">
+                        <span class="players-badge">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            1 Jogador
+                        </span>
+                        <span class="play-btn">
+                            Jogar
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Jogo da Forca -->
+            <a href="forca.html" class="game-card card-troca">
+                <div class="card-banner">
+                    <span class="card-tag">Palavras</span>
+                    <div class="card-diff">
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot active"></div>
+                        <div class="diff-dot"></div>
+                    </div>
+                    <div class="card-banner-icon">🪄</div>
+                </div>
+                <div class="card-body">
+                    <h3>Jogo da Forca</h3>
+                    <p>Adivinhe a palavra da fazenda antes que o espantalho fique pendurado na forca!</p>
+                    <div class="card-footer-row">
+                        <span class="players-badge">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            1 Jogador
+                        </span>
+                        <span class="play-btn">
+                            Jogar
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+
+    </div>
+</body>
+</html>

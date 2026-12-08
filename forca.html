@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Forca | FarmPlay</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --soil:        #7c4b1e;
+            --soil-dark:   #4f2e0d;
+            --soil-light:  #c47d3e;
+            --straw:       #f5e08a;
+            --straw-light: #fdf3c0;
+            --cream:       #fffdf0;
+            --green:       #3a7a1e;
+            --green-light: #5ca832;
+            --text-dark:   #1a2e0d;
+            --text-mid:    #4a3820;
+            --red-accent:  #c0392b;
+            --sky-blue:    #87ceeb;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: var(--green);
+            font-family: 'DM Sans', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 80%, rgba(90,160,40,0.4) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(30,80,10,0.4) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .bg-deco {
+            position: fixed;
+            font-size: 2.5rem;
+            opacity: 0.07;
+            pointer-events: none;
+            user-select: none;
+            animation: floatDeco 10s ease-in-out infinite;
+        }
+        .bg-deco:nth-child(1) { top: 8%; left: 5%; animation-delay: 0s; }
+        .bg-deco:nth-child(2) { top: 30%; right: 4%; animation-delay: 2s; }
+        .bg-deco:nth-child(3) { bottom: 20%; left: 8%; animation-delay: 4s; }
+        .bg-deco:nth-child(4) { bottom: 10%; right: 10%; animation-delay: 6s; }
+        .bg-deco:nth-child(5) { top: 60%; left: 45%; animation-delay: 1s; }
+        @keyframes floatDeco {
+            0%,100% { transform: translateY(0) rotate(-5deg); }
+            50%      { transform: translateY(-15px) rotate(5deg); }
+        }
+        .game-wrap {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 620px;
+        }
+        .back-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: rgba(255,253,240,0.7);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            transition: color 0.2s;
+        }
+        .back-nav:hover { color: var(--straw); }
+        .back-nav svg { width: 16px; height: 16px; }
+
+        /* ─── CHARACTER SELECT SCREEN ─── */
+        #charSelect {
+            background: var(--cream);
+            border-radius: 2rem;
+            padding: 2rem 1.5rem;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,240,180,0.8);
+            border: 1.5px solid rgba(255,220,120,0.5);
+            text-align: center;
+        }
+        #charSelect h2 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.8rem;
+            color: var(--text-dark);
+            margin-bottom: 0.3rem;
+        }
+        #charSelect p {
+            color: var(--text-mid);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .char-btn {
+            background: #f0ead8;
+            border: 2.5px solid transparent;
+            border-radius: 1.2rem;
+            padding: 0.8rem 0.4rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.2,0.9,0.3,1.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .char-btn:hover {
+            transform: translateY(-4px);
+            background: #fff;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+        }
+        .char-btn.selected {
+            border-color: var(--green);
+            background: #e8f5db;
+            box-shadow: 0 0 0 3px rgba(58,122,30,0.2);
+            transform: translateY(-4px) scale(1.05);
+        }
+        .char-emoji { font-size: 2.2rem; line-height: 1; }
+        .char-name {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.72rem;
+            color: var(--text-mid);
+            font-weight: 600;
+        }
+        .start-btn {
+            background: var(--green);
+            color: #fff;
+            border: none;
+            border-radius: 100px;
+            padding: 0.75rem 2.5rem;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+        .start-btn:hover:not(:disabled) {
+            background: #2a5e12;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+        }
+        .start-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ─── GAME CARD ─── */
+        #gameScreen { display: none; }
+        .game-card {
+            background: var(--cream);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,240,180,0.8);
+            border: 1.5px solid rgba(255,220,120,0.5);
+        }
+        .game-title-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.2rem;
+        }
+        .game-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .game-category {
+            background: var(--soil);
+            color: var(--straw-light);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            padding: 0.3rem 0.8rem;
+            border-radius: 100px;
+        }
+
+        /* ─── SCARECROW SVG SCENE ─── */
+        .gallows-area {
+            background: linear-gradient(180deg, #d4eab0 0%, #b8d98a 60%, #8db86a 100%);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            margin-bottom: 1.2rem;
+            position: relative;
+            height: 220px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+        }
+        /* Soil strip at bottom */
+        .gallows-area::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 32px;
+            background: linear-gradient(180deg, #8b5e26, #6b4519);
+            border-radius: 0 0 1.2rem 1.2rem;
+        }
+
+        .farm-scene-svg {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+        }
+
+        /* ─── STATUS BAR ─── */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #f0e8d0, #ede4c6);
+            border-radius: 1rem;
+            padding: 0.7rem 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(200,170,100,0.4);
+        }
+        .lives-display {
+            display: flex;
+            gap: 4px;
+        }
+        .life-heart {
+            font-size: 1.3rem;
+            transition: all 0.3s;
+        }
+        .life-heart.lost { opacity: 0.2; filter: grayscale(1); transform: scale(0.8); }
+        .hint-area {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.85rem;
+            color: var(--soil);
+            font-weight: 600;
+            background: rgba(255,255,255,0.6);
+            padding: 0.25rem 0.7rem;
+            border-radius: 20px;
+        }
+        .errors-badge {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.85rem;
+            color: var(--red-accent);
+            font-weight: 700;
+        }
+
+        /* ─── WORD DISPLAY ─── */
+        .word-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+            min-height: 54px;
+            align-items: flex-end;
+        }
+        .letter-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .letter-char {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            min-width: 28px;
+            text-align: center;
+            min-height: 32px;
+            line-height: 1.2;
+            transition: all 0.3s cubic-bezier(0.2,0.9,0.3,1.3);
+        }
+        .letter-char.revealed {
+            animation: popIn 0.35s cubic-bezier(0.2,0.9,0.3,1.4) both;
+        }
+        @keyframes popIn {
+            from { transform: scale(0) rotate(-10deg); opacity: 0; }
+            to   { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .letter-line {
+            width: 100%;
+            height: 3px;
+            background: var(--soil-light);
+            border-radius: 2px;
+            min-width: 28px;
+        }
+
+        /* ─── KEYBOARD ─── */
+        .keyboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .key-btn {
+            width: 36px;
+            height: 36px;
+            border: 2px solid rgba(180,140,60,0.3);
+            border-radius: 8px;
+            background: white;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+        }
+        .key-btn:hover:not(:disabled) {
+            background: var(--straw-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+        .key-btn:disabled {
+            cursor: not-allowed;
+        }
+        .key-btn.correct {
+            background: var(--green);
+            color: white;
+            border-color: var(--green);
+            opacity: 0.6;
+        }
+        .key-btn.wrong {
+            background: var(--red-accent);
+            color: white;
+            border-color: var(--red-accent);
+            opacity: 0.5;
+        }
+
+        /* ─── MESSAGE ─── */
+        .result-msg {
+            text-align: center;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            padding: 0.8rem;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            display: none;
+            animation: popIn 0.4s cubic-bezier(0.2,0.9,0.3,1.3) both;
+        }
+        .result-msg.win { background: #d4f0b0; color: #2a6010; display: block; }
+        .result-msg.lose { background: #fddede; color: var(--red-accent); display: block; }
+
+        /* ─── BUTTONS ─── */
+        .btn-row {
+            display: flex;
+            gap: 0.7rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.55rem 1.2rem;
+            border-radius: 100px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+        .btn-reset { background: var(--soil); color: var(--straw-light); }
+        .btn-reset:hover { background: var(--soil-dark); }
+        .btn-char { background: var(--straw); color: var(--text-dark); }
+        .btn-char:hover { background: #ead96a; }
+        .btn-hub { background: var(--green); color: #fff; }
+        .btn-hub:hover { background: #2a5e12; }
+        .btn svg { width: 14px; height: 14px; }
+
+        @media (max-width: 480px) {
+            .char-grid { grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+            .char-emoji { font-size: 1.8rem; }
+            .key-btn { width: 30px; height: 30px; font-size: 0.85rem; }
+            .gallows-area { height: 180px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-deco">🌾</div>
+<div class="bg-deco">🐓</div>
+<div class="bg-deco">🌻</div>
+<div class="bg-deco">🚜</div>
+<div class="bg-deco">🍎</div>
+
+<div class="game-wrap">
+
+    <a href="index.html" class="back-nav">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        Voltar ao hub
+    </a>
+
+    <!-- CHARACTER SELECT -->
+    <div id="charSelect">
+        <h2>🎭 Escolha seu Personagem</h2>
+        <p>Quem vai tentar salvar o espantalho da forca?</p>
+        <div class="char-grid">
+            <button class="char-btn" data-char="0" onclick="selectChar(0)">
+                <span class="char-emoji">🧑‍🌾</span>
+                <span class="char-name">Fazendeiro</span>
+            </button>
+            <button class="char-btn" data-char="1" onclick="selectChar(1)">
+                <span class="char-emoji">👩‍🌾</span>
+                <span class="char-name">Fazendeira</span>
+            </button>
+            <button class="char-btn" data-char="2" onclick="selectChar(2)">
+                <span class="char-emoji">🐮</span>
+                <span class="char-name">Vaquinha</span>
+            </button>
+            <button class="char-btn" data-char="3" onclick="selectChar(3)">
+                <span class="char-emoji">🐔</span>
+                <span class="char-name">Galinha</span>
+            </button>
+            <button class="char-btn" data-char="4" onclick="selectChar(4)">
+                <span class="char-emoji">🐷</span>
+                <span class="char-name">Porquinho</span>
+            </button>
+        </div>
+        <button class="start-btn" id="startBtn" onclick="startGame()" disabled>🌱 Começar Jogo</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen">
+        <div class="game-card">
+            <div class="game-title-bar">
+                <span class="game-title">
+                    <span id="playerCharDisplay">🧑‍🌾</span> Jogo da Forca
+                </span>
+                <span class="game-category">Palavras</span>
+            </div>
+
+            <!-- Gallows / Scarecrow SVG -->
+            <div class="gallows-area">
+                <svg class="farm-scene-svg" id="scenesvg" viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Sky sun -->
+                    <circle cx="490" cy="35" r="28" fill="#ffe566" opacity="0.7"/>
+                    <circle cx="490" cy="35" r="20" fill="#ffd21e" opacity="0.9"/>
+
+                    <!-- Clouds -->
+                    <ellipse cx="80" cy="30" rx="40" ry="14" fill="white" opacity="0.7"/>
+                    <ellipse cx="65" cy="28" rx="22" ry="18" fill="white" opacity="0.7"/>
+                    <ellipse cx="100" cy="26" rx="18" ry="15" fill="white" opacity="0.7"/>
+
+                    <ellipse cx="300" cy="20" rx="30" ry="11" fill="white" opacity="0.6"/>
+                    <ellipse cx="285" cy="18" rx="18" ry="15" fill="white" opacity="0.6"/>
+
+                    <!-- Barn in background -->
+                    <rect x="430" y="110" width="80" height="60" fill="#8b3a10" opacity="0.5" rx="2"/>
+                    <polygon points="430,110 470,80 510,110" fill="#a04820" opacity="0.5"/>
+                    <rect x="452" y="140" width="16" height="30" fill="#5a2208" opacity="0.5" rx="3 3 0 0"/>
+
+                    <!-- Wheat stalks background -->
+                    <g opacity="0.4">
+                        <line x1="370" y1="185" x2="365" y2="145" stroke="#c8a040" stroke-width="2.5"/>
+                        <ellipse cx="365" cy="143" rx="6" ry="10" fill="#d4aa44" transform="rotate(-10 365 143)"/>
+                        <line x1="385" y1="185" x2="382" y2="150" stroke="#c8a040" stroke-width="2.5"/>
+                        <ellipse cx="382" cy="148" rx="5" ry="9" fill="#d4aa44" transform="rotate(5 382 148)"/>
+                        <line x1="400" y1="185" x2="398" y2="152" stroke="#c8a040" stroke-width="2.5"/>
+                        <ellipse cx="398" cy="150" rx="5" ry="9" fill="#d4aa44"/>
+                        <line x1="415" y1="185" x2="412" y2="148" stroke="#c8a040" stroke-width="2.5"/>
+                        <ellipse cx="412" cy="146" rx="5" ry="9" fill="#d4aa44" transform="rotate(-8 412 146)"/>
+                    </g>
+
+                    <!-- GALLOWS STRUCTURE -->
+                    <!-- Base -->
+                    <rect x="100" y="178" width="120" height="8" rx="4" fill="#6b3d10"/>
+                    <!-- Vertical pole -->
+                    <rect x="155" y="30" width="12" height="152" rx="4" fill="#7c4b1e"/>
+                    <!-- Horizontal beam -->
+                    <rect x="155" y="30" width="100" height="10" rx="4" fill="#7c4b1e"/>
+                    <!-- Rope -->
+                    <rect x="246" y="40" width="5" height="32" rx="2" fill="#c8a060" id="rope"/>
+                    <!-- Rope knot circle -->
+                    <circle cx="248" cy="74" r="5" fill="#b89050" id="ropeKnot"/>
+
+                    <!-- SCARECROW PARTS — shown progressively -->
+                    <!-- HEAD (wrong 1) -->
+                    <g id="sc-head" visibility="hidden">
+                        <!-- Straw hat -->
+                        <ellipse cx="248" cy="88" rx="22" ry="6" fill="#c8a840"/>
+                        <rect x="233" y="72" width="30" height="18" rx="8" fill="#d4b040"/>
+                        <!-- Face with X eyes (scared) -->
+                        <ellipse cx="248" cy="83" rx="16" ry="14" fill="#f5e0a0"/>
+                        <text x="241" y="87" font-size="9" fill="#5a3010" font-family="monospace">×  ×</text>
+                        <!-- Mouth wavy (worried) -->
+                        <path d="M241 92 Q248 96 255 92" stroke="#7c4b1e" stroke-width="2" fill="none"/>
+                        <!-- Straw from hat -->
+                        <line x1="228" y1="88" x2="220" y2="96" stroke="#c8a840" stroke-width="2"/>
+                        <line x1="268" y1="88" x2="276" y2="96" stroke="#c8a840" stroke-width="2"/>
+                    </g>
+                    <!-- BODY (wrong 2) -->
+                    <g id="sc-body" visibility="hidden">
+                        <!-- Shirt -->
+                        <rect x="234" y="97" width="28" height="36" rx="6" fill="#d46030"/>
+                        <!-- Patch on shirt -->
+                        <rect x="239" y="104" width="8" height="8" rx="2" fill="#c05020" opacity="0.6"/>
+                        <!-- Straw from body bottom -->
+                        <line x1="244" y1="133" x2="240" y2="145" stroke="#c8a840" stroke-width="2"/>
+                        <line x1="248" y1="133" x2="248" y2="147" stroke="#c8a840" stroke-width="2"/>
+                        <line x1="252" y1="133" x2="256" y2="145" stroke="#c8a840" stroke-width="2"/>
+                    </g>
+                    <!-- LEFT ARM (wrong 3) -->
+                    <g id="sc-larm" visibility="hidden">
+                        <line x1="234" y1="108" x2="210" y2="118" stroke="#d46030" stroke-width="9" stroke-linecap="round"/>
+                        <!-- Glove / hand straw -->
+                        <ellipse cx="207" cy="119" rx="7" ry="5" fill="#8b6c30" transform="rotate(-20 207 119)"/>
+                        <line x1="201" y1="120" x2="195" y2="126" stroke="#c8a840" stroke-width="2"/>
+                        <line x1="204" y1="116" x2="197" y2="113" stroke="#c8a840" stroke-width="2"/>
+                    </g>
+                    <!-- RIGHT ARM (wrong 4) -->
+                    <g id="sc-rarm" visibility="hidden">
+                        <line x1="262" y1="108" x2="286" y2="118" stroke="#d46030" stroke-width="9" stroke-linecap="round"/>
+                        <ellipse cx="289" cy="119" rx="7" ry="5" fill="#8b6c30" transform="rotate(20 289 119)"/>
+                        <line x1="295" y1="120" x2="301" y2="126" stroke="#c8a840" stroke-width="2"/>
+                        <line x1="292" y1="116" x2="299" y2="113" stroke="#c8a840" stroke-width="2"/>
+                    </g>
+                    <!-- LEFT LEG (wrong 5) -->
+                    <g id="sc-lleg" visibility="hidden">
+                        <line x1="241" y1="133" x2="232" y2="162" stroke="#7c4b1e" stroke-width="9" stroke-linecap="round"/>
+                        <!-- Boot -->
+                        <ellipse cx="229" cy="165" rx="9" ry="5" fill="#5a3010"/>
+                        <!-- Straw from boot -->
+                        <line x1="224" y1="166" x2="218" y2="174" stroke="#c8a840" stroke-width="2"/>
+                    </g>
+                    <!-- RIGHT LEG (wrong 6) -->
+                    <g id="sc-rleg" visibility="hidden">
+                        <line x1="255" y1="133" x2="264" y2="162" stroke="#7c4b1e" stroke-width="9" stroke-linecap="round"/>
+                        <ellipse cx="267" cy="165" rx="9" ry="5" fill="#5a3010"/>
+                        <line x1="272" y1="166" x2="278" y2="174" stroke="#c8a840" stroke-width="2"/>
+                    </g>
+
+                    <!-- CROW that lands when game is lost -->
+                    <g id="sc-crow" visibility="hidden">
+                        <ellipse cx="228" cy="90" rx="10" ry="7" fill="#222"/>
+                        <ellipse cx="220" cy="88" rx="6" ry="4" fill="#333"/>
+                        <polygon points="214,89 209,87 215,92" fill="#444"/>
+                        <circle cx="217" cy="87" r="1.5" fill="#ffd21e"/>
+                        <line x1="222" y1="95" x2="218" y2="103" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="225" y1="95" x2="226" y2="104" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Status -->
+            <div class="status-bar">
+                <div class="lives-display" id="livesDisplay"></div>
+                <div class="hint-area" id="hintArea">🌾 Tema: Fazenda</div>
+                <div class="errors-badge" id="errorsBadge">0/6 erros</div>
+            </div>
+
+            <!-- Word slots -->
+            <div class="word-row" id="wordRow"></div>
+
+            <!-- Result message -->
+            <div class="result-msg" id="resultMsg"></div>
+
+            <!-- Keyboard -->
+            <div class="keyboard" id="keyboard"></div>
+
+            <!-- Buttons -->
+            <div class="btn-row">
+                <button class="btn btn-reset" onclick="newWord()">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+                    Nova Palavra
+                </button>
+                <button class="btn btn-char" onclick="goToCharSelect()">
+                    🎭 Personagem
+                </button>
+                <a href="index.html" class="btn btn-hub">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    Hub
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const WORDS = [
+    { word: 'ESPANTALHO', hint: '👻 Afasta os pássaros' },
+    { word: 'FAZENDA', hint: '🏡 Lugar no campo' },
+    { word: 'COLHEITA', hint: '🌾 Época de recolher' },
+    { word: 'GIRASSOL', hint: '🌻 Flor do sol' },
+    { word: 'PORQUINHO', hint: '🐷 Animal cor-de-rosa' },
+    { word: 'GALINHA', hint: '🐔 Bota ovos' },
+    { word: 'TRATOR', hint: '🚜 Máquina do campo' },
+    { word: 'MILHO', hint: '🌽 Cereal amarelo' },
+    { word: 'ABOBORA', hint: '🎃 Legume alaranjado' },
+    { word: 'CABRA', hint: '🐐 Dá leite também' },
+    { word: 'CAVALO', hint: '🐴 Animal de montaria' },
+    { word: 'CARNEIRO', hint: '🐑 Dá lã' },
+    { word: 'SEMENTE', hint: '🌱 Origem das plantas' },
+    { word: 'REGADOR', hint: '💧 Rega as plantas' },
+    { word: 'PLANTIO', hint: '🌿 Colocar na terra' },
+    { word: 'ARADO', hint: '🪵 Prepara o solo' },
+    { word: 'ENXADA', hint: '⛏️ Ferramenta do campo' },
+    { word: 'CELEIRO', hint: '🏚️ Guarda o grão' },
+    { word: 'PASTAGEM', hint: '🌿 Onde o gado come' },
+    { word: 'TOMATE', hint: '🍅 Fruto vermelho' },
+];
+
+const SCARECROW_PARTS = ['sc-head','sc-body','sc-larm','sc-rarm','sc-lleg','sc-rleg'];
+const CHARS = ['🧑‍🌾','👩‍🌾','🐮','🐔','🐷'];
+const MAX_ERRORS = 6;
+
+let selectedChar = null;
+let currentWord = '';
+let currentHint = '';
+let guessed = new Set();
+let errors = 0;
+let gameOver = false;
+
+function selectChar(idx) {
+    selectedChar = idx;
+    document.querySelectorAll('.char-btn').forEach((b,i) => {
+        b.classList.toggle('selected', i === idx);
+    });
+    document.getElementById('startBtn').disabled = false;
+}
+
+function startGame() {
+    if (selectedChar === null) return;
+    document.getElementById('charSelect').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'block';
+    document.getElementById('playerCharDisplay').textContent = CHARS[selectedChar];
+    newWord();
+}
+
+function goToCharSelect() {
+    document.getElementById('charSelect').style.display = 'block';
+    document.getElementById('gameScreen').style.display = 'none';
+}
+
+function newWord() {
+    const pick = WORDS[Math.floor(Math.random() * WORDS.length)];
+    currentWord = pick.word;
+    currentHint = pick.hint;
+    guessed = new Set();
+    errors = 0;
+    gameOver = false;
+
+    // Reset scarecrow
+    SCARECROW_PARTS.forEach(id => {
+        document.getElementById(id).setAttribute('visibility','hidden');
+    });
+    document.getElementById('sc-crow').setAttribute('visibility','hidden');
+
+    document.getElementById('resultMsg').className = 'result-msg';
+    document.getElementById('hintArea').textContent = currentHint;
+    document.getElementById('errorsBadge').textContent = `0/${MAX_ERRORS} erros`;
+
+    renderLives();
+    renderWord();
+    renderKeyboard();
+}
+
+function renderLives() {
+    const el = document.getElementById('livesDisplay');
+    el.innerHTML = '';
+    for (let i = 0; i < MAX_ERRORS; i++) {
+        const h = document.createElement('span');
+        h.className = 'life-heart' + (i >= (MAX_ERRORS - errors) ? '' : i < errors ? ' lost' : '');
+        h.textContent = '🌻';
+        el.appendChild(h);
+    }
+    // simpler: show remaining
+    el.innerHTML = '';
+    for (let i = 0; i < MAX_ERRORS; i++) {
+        const h = document.createElement('span');
+        h.className = 'life-heart' + (i < errors ? ' lost' : '');
+        h.textContent = '🌻';
+        el.appendChild(h);
+    }
+}
+
+function renderWord() {
+    const row = document.getElementById('wordRow');
+    row.innerHTML = '';
+    for (const ch of currentWord) {
+        if (ch === ' ') {
+            const space = document.createElement('div');
+            space.style.width = '16px';
+            row.appendChild(space);
+            continue;
+        }
+        const slot = document.createElement('div');
+        slot.className = 'letter-slot';
+        const charEl = document.createElement('div');
+        charEl.className = 'letter-char' + (guessed.has(ch) ? ' revealed' : '');
+        charEl.textContent = guessed.has(ch) ? ch : '';
+        const line = document.createElement('div');
+        line.className = 'letter-line';
+        slot.appendChild(charEl);
+        slot.appendChild(line);
+        row.appendChild(slot);
+    }
+}
+
+function renderKeyboard() {
+    const kb = document.getElementById('keyboard');
+    kb.innerHTML = '';
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    for (const l of letters) {
+        const btn = document.createElement('button');
+        btn.className = 'key-btn';
+        btn.textContent = l;
+        const inWord = currentWord.includes(l);
+        if (guessed.has(l)) {
+            btn.disabled = true;
+            btn.classList.add(inWord ? 'correct' : 'wrong');
+        }
+        btn.addEventListener('click', () => guess(l));
+        kb.appendChild(btn);
+    }
+}
+
+function guess(letter) {
+    if (gameOver || guessed.has(letter)) return;
+    guessed.add(letter);
+
+    if (!currentWord.includes(letter)) {
+        errors++;
+        // Show next scarecrow part
+        const part = SCARECROW_PARTS[errors - 1];
+        if (part) document.getElementById(part).setAttribute('visibility','visible');
+        document.getElementById('errorsBadge').textContent = `${errors}/${MAX_ERRORS} erros`;
+    }
+
+    renderLives();
+    renderWord();
+    renderKeyboard();
+    checkEndGame();
+}
+
+function checkEndGame() {
+    const won = [...currentWord].every(c => c === ' ' || guessed.has(c));
+    const lost = errors >= MAX_ERRORS;
+
+    if (won) {
+        gameOver = true;
+        const msg = document.getElementById('resultMsg');
+        msg.textContent = `🎉 ${CHARS[selectedChar]} Acertou! A palavra era: ${currentWord}`;
+        msg.classList.add('win');
+    } else if (lost) {
+        gameOver = true;
+        // Reveal word
+        [...currentWord].forEach(c => guessed.add(c));
+        renderWord();
+        // Show crow on scarecrow
+        document.getElementById('sc-crow').setAttribute('visibility','visible');
+        const msg = document.getElementById('resultMsg');
+        msg.textContent = `😢 Que pena! A palavra era: ${currentWord}`;
+        msg.classList.add('lose');
+    }
+}
+
+// Keyboard input
+document.addEventListener('keydown', e => {
+    const l = e.key.toUpperCase();
+    if (/^[A-Z]$/.test(l) && !gameOver) {
+        const key = document.querySelector(`.key-btn:not(:disabled)`);
+        // find the right button
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            if (btn.textContent === l && !btn.disabled) guess(l);
+        });
+    }
+});
+</script>
+</body>
+</html>
